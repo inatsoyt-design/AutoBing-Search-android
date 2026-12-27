@@ -1,7 +1,12 @@
 name: Build APK
 on:
   push:
+    branches: [main]
+    paths-ignore: ['version.json', '**.md']
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -18,3 +23,22 @@ jobs:
         with:
           name: AutoBingSearch-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+      - name: Publish release + update version.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VCODE=$(grep -oP 'versionCode\s*=\s*\K[0-9]+' app/build.gradle.kts)
+          VNAME=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
+          cp app/build/outputs/apk/debug/app-debug.apk AutoBingSearch.apk
+          if gh release view "v$VNAME" >/dev/null 2>&1; then
+            gh release upload "v$VNAME" AutoBingSearch.apk --clobber
+          else
+            gh release create "v$VNAME" AutoBingSearch.apk --title "Auto Bing Search $VNAME" --notes "Bản $VNAME"
+          fi
+          NOTE=$(cat release_note.txt 2>/dev/null | head -c 300 | tr '\n' ' ' | sed 's/"/\\"/g')
+          printf '{\n  "versionCode": %s,\n  "versionName": "%s",\n  "url": "https://github.com/%s/releases/download/v%s/AutoBingSearch.apk",\n  "note": "%s"\n}\n' "$VCODE" "$VNAME" "$GITHUB_REPOSITORY" "$VNAME" "$NOTE" > version.json
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add version.json
+          git commit -m "version.json -> $VNAME" || exit 0
+          git push
