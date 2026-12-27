@@ -1,1 +1,1 @@
-Bản đầu có cập nhật trong app
+Thêm 40 chủ đề mới; mỗi lần mở app chạy chủ đề khác lần trước.

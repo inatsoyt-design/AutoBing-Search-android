@@ -337,13 +337,27 @@ function allTopics() {
   const mine = cfg.custom.split('\n').map(s => s.trim()).filter(Boolean);
   return mine.length ? window.TOPICS.concat(mine, mine) : window.TOPICS;   // chủ đề riêng được ưu tiên hơn chút
 }
+// Nhớ các chủ đề/từ khoá đã dùng qua các lần mở app: lần sau chạy khác lần trước,
+// hết chủ đề thì mới xoay vòng lại từ đầu.
+const HKEY = 'autobing.hist';
+let hist = { t: [], q: [] };
+try { const h = JSON.parse(localStorage.getItem(HKEY) || 'null'); if (h && h.t && h.q) hist = h; } catch (e) {}
+function saveHist() {
+  try { hist.q = hist.q.slice(-1500); localStorage.setItem(HKEY, JSON.stringify(hist)); } catch (e) {}
+}
 function genQuery() {
   const tp = allTopics();
-  for (let i = 0; i < 30; i++) {
-    const q = pick(tp) + ' ' + pick(window.DETAILS);
-    if (!used.has(q)) { used.add(q); return q; }
+  let fresh = tp.filter(t => !hist.t.includes(t));
+  if (!fresh.length) { hist.t = []; fresh = tp; }
+  for (let i = 0; i < 40; i++) {
+    const t = pick(fresh);
+    const q = t + ' ' + pick(window.DETAILS);
+    if (!used.has(q) && !hist.q.includes(q)) { used.add(q); hist.t.push(t); hist.q.push(q); saveHist(); return q; }
   }
-  return pick(tp) + ' ' + pick(window.DETAILS) + ' ' + Math.floor(rand(1, 999));
+  const t = pick(tp);
+  const q = t + ' ' + pick(window.DETAILS) + ' ' + Math.floor(rand(1, 999));
+  hist.q.push(q); saveHist();
+  return q;
 }
 
 // ------------------------------------------------------------ một lượt tìm kiếm
