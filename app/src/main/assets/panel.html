@@ -110,6 +110,52 @@ body.mode-bubble #bub{display:flex}
 #bub button{width:1.9rem;height:1.9rem;border-radius:50%;border:0;flex:none;padding:0;font-size:.8rem;color:#fff;
   background:var(--err)}
 #bub button.exp{background:var(--btn);color:var(--text);border:1px solid var(--border)}
+
+/* ===== kiểu iOS: bo tròn + chuyển động mượt ===== */
+:root{--spring:cubic-bezier(.2,.9,.25,1.12);--ease:cubic-bezier(.32,.72,0,1)}
+body.mode-open{border-radius:1.8rem;border-color:color-mix(in srgb,var(--border) 70%,transparent);
+  box-shadow:0 .6rem 2.2rem rgba(0,0,0,.45)}
+header{padding:.75rem 1rem .5rem}
+.logo{border-radius:.85rem}
+main{padding:.25rem .85rem .9rem}
+.card{border-radius:1.35rem;padding:.85rem .95rem;border-color:color-mix(in srgb,var(--border) 60%,transparent);
+  margin-bottom:.7rem}
+.ibtn,.step button{transition:transform .18s var(--spring),background .2s}
+.ibtn:active,.step button:active,.mini:active{transform:scale(.88)}
+.seg{border-radius:999px;padding:.22rem}
+.seg button{transition:background .28s var(--ease),color .2s,box-shadow .28s var(--ease);border-radius:999px}
+.mini{border-radius:999px;padding:.42rem .7rem;transition:transform .18s var(--spring),background .2s}
+.nm,textarea{border-radius:.9rem !important}
+.btn2{border-radius:1.1rem;transition:transform .18s var(--spring)}
+.btn2:active,.ghost:active,#updBox button:active{transform:scale(.97)}
+.ghost{border-radius:999px !important;transition:transform .18s var(--spring)}
+#updBox button{border-radius:999px;transition:transform .18s var(--spring)}
+footer{border-top:0;padding:.5rem 1rem .8rem;
+  background:linear-gradient(to top,var(--bg) 70%,transparent)}
+.go{border-radius:1.4rem;transition:transform .2s var(--spring),filter .2s,background .3s;
+  box-shadow:0 .35rem 1.1rem color-mix(in srgb,var(--a1) 40%,transparent)}
+.go:active{transform:scale(.96)}
+.go.stop{box-shadow:0 .35rem 1.1rem color-mix(in srgb,var(--err) 40%,transparent)}
+.pill{transition:color .3s,background .3s,border-color .3s}
+#bub{box-shadow:0 .25rem 1rem rgba(0,0,0,.4)}
+#bub button{transition:transform .18s var(--spring)}
+#bub button:active{transform:scale(.85)}
+
+@keyframes sheetIn{from{opacity:0;transform:translateY(1.4rem) scale(.9)}to{opacity:1;transform:none}}
+@keyframes sheetOut{to{opacity:0;transform:translateY(.8rem) scale(.92)}}
+@keyframes bubPop{0%{opacity:0;transform:scale(.55)}60%{opacity:1;transform:scale(1.07)}100%{transform:scale(1)}}
+@keyframes cardIn{from{opacity:0;transform:translateY(.9rem)}to{opacity:1;transform:none}}
+body.mode-open.enter{animation:sheetIn .5s var(--spring) both;transform-origin:50% 60%}
+body.mode-open.leave{animation:sheetOut .2s var(--ease) both}
+body.mode-bubble.enter #bub{animation:bubPop .45s var(--spring) both}
+body.mode-open.enter main>.card{animation:cardIn .55s var(--ease) both}
+body.mode-open.enter main>.card:nth-child(1){animation-delay:.04s}
+body.mode-open.enter main>.card:nth-child(2){animation-delay:.08s}
+body.mode-open.enter main>.card:nth-child(3){animation-delay:.12s}
+body.mode-open.enter main>.card:nth-child(4){animation-delay:.16s}
+body.mode-open.enter main>.card:nth-child(5){animation-delay:.2s}
+body.mode-open.enter main>.card:nth-child(n+6){animation-delay:.24s}
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
 </style>
 </head>
 <body class="mode-open">

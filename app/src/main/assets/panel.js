@@ -77,10 +77,28 @@ function fitOpen() {                 // đo lại sau khi cửa sổ đổi kíc
   sendLayout();
   setTimeout(() => { if (mode === 'open') sendLayout(); }, 250);
 }
-function setMode(m) {
-  mode = m;
-  document.body.className = (S.running ? 'running ' : '') + 'mode-' + m;
+let leaving = false;
+function layoutFor(m) {
   if (m === 'bubble') sendLayout(); else { if (B) B.setLayout('open', 0, 600); setTimeout(fitOpen, 120); }
+}
+function setMode(m, instant) {
+  if (m === mode && !leaving) {                       // cùng chế độ: chỉ cập nhật, không chạy lại hiệu ứng
+    document.body.classList.toggle('running', !!S.running);
+    layoutFor(m);
+    return;
+  }
+  if (mode === 'open' && m === 'bubble' && !instant && !leaving) {
+    leaving = true;                                   // hiệu ứng thu lại rồi mới đổi sang viên thuốc
+    document.body.classList.add('leave');
+    setTimeout(() => { leaving = false; applyMode(m, true); }, 190);
+    return;
+  }
+  applyMode(m, true);
+}
+function applyMode(m, animate) {
+  mode = m;
+  document.body.className = (S.running ? 'running ' : '') + 'mode-' + m + (animate ? ' enter' : '');
+  layoutFor(m);
 }
 window.__collapse = () => setMode('bubble');
 function fmtEta() {
@@ -528,7 +546,7 @@ setTimeout(() => checkUpd(false), 2500);
 
 buildAcc();
 render();
-setMode('open');
+applyMode('open', true);
 if (B) setTimeout(() => setMode('open'), 400);   // gửi lại kích thước khi vỏ Android đã sẵn sàng
 window.__app = { S, cfg, humanType, typoFor, genQuery };   // phục vụ kiểm thử
 })();
