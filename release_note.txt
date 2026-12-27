@@ -1,1 +1,2 @@
-Giao diện bo tròn kiểu iPhone, hiệu ứng mở/thu mượt hơn.
+giao diện, hiệu ứng, lưu cài đặt
+Giao diện sửa lỗi hiển thị, thêm hiệu ứng khi bật/tắt; cài đặt không bị mất khi cập nhật.

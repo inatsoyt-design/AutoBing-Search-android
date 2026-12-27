@@ -11,8 +11,8 @@ android {
         applicationId = "com.autobing.search"
         minSdk = 24
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.4"
     }
 
     // Khoá ký cố định: mọi bản build đều cùng chữ ký -> cài đè (cập nhật) được

@@ -300,6 +300,16 @@ class MainActivity : Activity() {
             }
         }
 
+        /** Kho lưu cài đặt bền vững (SharedPreferences) - không mất khi cập nhật app. */
+        @JavascriptInterface
+        fun getStore(k: String): String =
+            getSharedPreferences("store", MODE_PRIVATE).getString(k, "") ?: ""
+
+        @JavascriptInterface
+        fun setStore(k: String, v: String) {
+            getSharedPreferences("store", MODE_PRIVATE).edit().putString(k, v).commit()
+        }
+
         /** Phiên bản đang cài: {"code":2,"name":"1.1"}. */
         @JavascriptInterface
         fun appVersion(): String {
@@ -323,6 +333,7 @@ class MainActivity : Activity() {
                     out.put("newer", j.optLong("versionCode") > cur)
                     out.put("name", j.optString("versionName"))
                     out.put("note", j.optString("note"))
+                    out.put("tags", j.optString("tags"))
                     out.put("url", j.optString("url"))
                 } catch (e: Exception) {
                     out.put("error", e.javaClass.simpleName)

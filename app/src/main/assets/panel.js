@@ -24,9 +24,20 @@ const TYPO_HINT = {
 const DEF = { theme: 'dark', max: 20, rest: 7, speed: 'Vừa', typo: 'Nhiều', ui: 1.0, custom: '',
   auto: false, cur: 0, accNames: { 1: 'Acc 1', 2: 'Acc 2', 3: 'Acc 3' }, accUse: { 1: true, 2: true, 3: true } };
 const KEY = 'autobing.v1';
+// Lưu cài đặt ở cả bộ nhớ native của app (bền qua các lần cập nhật) lẫn localStorage
+function readStore(k) {
+  let v = '';
+  try { if (window.Bridge && window.Bridge.getStore) v = window.Bridge.getStore(k) || ''; } catch (e) {}
+  if (!v) { try { v = localStorage.getItem(k) || ''; } catch (e) {} }
+  return v;
+}
+function writeStore(k, v) {
+  try { if (window.Bridge && window.Bridge.setStore) window.Bridge.setStore(k, v); } catch (e) {}
+  try { localStorage.setItem(k, v); } catch (e) {}
+}
 let cfg = Object.assign({}, DEF);
-try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} };
+try { Object.assign(cfg, JSON.parse(readStore(KEY) || '{}')); } catch (e) {}
+const save = () => writeStore(KEY, JSON.stringify(cfg));
 
 // ------------------------------------------------------------ cầu nối Android
 const B = window.Bridge || null;
@@ -76,9 +87,12 @@ function fitOpen() {                 // đo lại sau khi cửa sổ đổi kíc
   if (mode !== 'open') return;
   sendLayout();
   setTimeout(() => { if (mode === 'open') sendLayout(); }, 250);
+  setTimeout(() => { if (mode === 'open') sendLayout(); }, 1000);
 }
 let leaving = false;
+window.addEventListener('resize', () => setTimeout(placeAllThumbs, 30));
 function layoutFor(m) {
+  if (m === 'open') setTimeout(placeAllThumbs, 60);
   if (m === 'bubble') sendLayout(); else { if (B) B.setLayout('open', 0, 600); setTimeout(fitOpen, 120); }
 }
 function setMode(m, instant) {
@@ -107,33 +121,47 @@ function fmtEta() {
   const left = Math.round(per * (S.total - S.count) / 1000);
   return 'Còn khoảng ' + (left >= 60 ? Math.floor(left / 60) + ' phút ' + (left % 60) + ' giây' : left + ' giây');
 }
+function placeThumb(seg, animate) {
+  const th = seg.querySelector('.thumb'), on = seg.querySelector('button.on');
+  if (!th || !on || !on.offsetWidth) return;
+  if (!animate) th.style.transition = 'none';
+  th.style.width = on.offsetWidth + 'px';
+  th.style.transform = 'translateX(' + on.offsetLeft + 'px)';
+  if (!animate) { void th.offsetWidth; th.style.transition = ''; }
+}
+function buildSeg(el, items) {
+  let th = el.querySelector('.thumb');
+  const fresh = !th;
+  if (!th) { th = document.createElement('i'); th.className = 'thumb'; }
+  el.querySelectorAll('button').forEach(x => x.remove());   // giữ nguyên thanh trượt để có hiệu ứng chạy
+  if (fresh) el.appendChild(th);
+  for (const [lab, on, fn] of items) {
+    const b = document.createElement('button');
+    b.textContent = lab;
+    if (on) b.className = 'on';
+    b.onclick = fn;
+    el.appendChild(b);
+  }
+  placeThumb(el, !fresh);
+}
+function placeAllThumbs() { document.querySelectorAll('.seg').forEach(s => placeThumb(s, false)); }
+function setTxt(el, t, cls) {
+  const s = String(t);
+  if (el.textContent !== s) { el.textContent = s; if (el.dataset.seen) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); } }
+  el.dataset.seen = '1';
+}
 function render() {
   const root = document.documentElement;
   root.setAttribute('data-theme', cfg.theme);
   root.style.setProperty('--ui', cfg.ui);
-  $('#o-max').textContent = cfg.max;
-  $('#o-rest').textContent = cfg.rest;
+  setTxt($('#o-max'), cfg.max, 'bump');
+  setTxt($('#o-rest'), cfg.rest, 'bump');
   for (const [id, opts, key] of [['#s-speed', SPEEDS, 'speed'], ['#s-typo', TYPO_LEVELS, 'typo']]) {
-    const el = $(id);
-    el.innerHTML = '';
-    for (const o of opts) {
-      const b = document.createElement('button');
-      b.textContent = o;
-      if (cfg[key] === o) b.className = 'on';
-      b.onclick = () => { cfg[key] = o; save(); render(); };
-      el.appendChild(b);
-    }
+    buildSeg($(id), opts.map(o => [o, cfg[key] === o, () => { cfg[key] = o; save(); render(); }]));
   }
-  const al = $('#s-auto');
-  al.innerHTML = '';
-  for (const [lab, val] of [['Tắt', false], ['Bật', true]]) {
-    const b = document.createElement('button');
-    b.textContent = lab;
-    if (!!cfg.auto === val) b.className = 'on';
-    b.onclick = () => { if (S.running) return; cfg.auto = val; save(); render(); };
-    al.appendChild(b);
-  }
-  $('#typoHint').textContent = TYPO_HINT[cfg.typo];
+  buildSeg($('#s-auto'), [['Tắt', !cfg.auto, () => { if (S.running) return; cfg.auto = false; save(); render(); }],
+                          ['Bật', !!cfg.auto, () => { if (S.running) return; cfg.auto = true; save(); render(); }]]);
+  setTxt($('#typoHint'), TYPO_HINT[cfg.typo], 'txtchg');
   $('#custom').value = cfg.custom;
   $('#nTopics').textContent = window.TOPICS.length;
   const tot = S.running ? S.total : cfg.max;
@@ -145,7 +173,7 @@ function render() {
   const [lab, ck] = STATES[S.state];
   $('#pillT').textContent = lab;
   $('#pill').style.setProperty('--pc', 'var(--' + ck + ')');
-  $('#status').textContent = S.status;
+  setTxt($('#status'), S.status, 'txtchg');
   $('#eta').textContent = fmtEta();
   const go = $('#go');
   go.textContent = S.running ? '■ Dừng' : '▶ Bắt đầu';
@@ -359,9 +387,9 @@ function allTopics() {
 // hết chủ đề thì mới xoay vòng lại từ đầu.
 const HKEY = 'autobing.hist';
 let hist = { t: [], q: [] };
-try { const h = JSON.parse(localStorage.getItem(HKEY) || 'null'); if (h && h.t && h.q) hist = h; } catch (e) {}
+try { const h = JSON.parse(readStore(HKEY) || 'null'); if (h && h.t && h.q) hist = h; } catch (e) {}
 function saveHist() {
-  try { hist.q = hist.q.slice(-1500); localStorage.setItem(HKEY, JSON.stringify(hist)); } catch (e) {}
+  hist.q = hist.q.slice(-1500); writeStore(HKEY, JSON.stringify(hist));
 }
 function genQuery() {
   const tp = allTopics();
@@ -515,7 +543,9 @@ document.querySelector('details').addEventListener('toggle', () => setTimeout(fi
 // ===== cập nhật phần mềm =====
 const U = { url: '', busy: false };
 function updShow(txt, withBtn) {
-  $('#updBox').style.display = 'block';
+  const box = $('#updBox');
+  if (box.style.display !== 'block') { box.classList.remove('show'); void box.offsetWidth; box.classList.add('show'); }
+  box.style.display = 'block';
   $('#updTxt').textContent = txt;
   $('#updGo').style.display = withBtn ? 'block' : 'none';
   setTimeout(fitOpen, 50);
@@ -526,7 +556,10 @@ window.__onUpdate = s => {
   if (r.error) { if (man) updShow('Không kiểm tra được cập nhật (' + r.error + ').', false); return; }
   if (r.newer) {
     U.url = r.url;
-    updShow('Bản ' + r.name + ' đã có.' + (r.note ? '\n' + r.note : ''), true);
+    const tags = (r.tags || '').trim();
+    let t = 'Đã có bản cập nhật' + (tags ? ' ' + tags : '') + ' (v' + r.name + ')';
+    if (r.note) t += '\n' + r.note;
+    updShow(t, true);
   } else if (man) {
     updShow('Bạn đang dùng bản mới nhất.', false);
   }
